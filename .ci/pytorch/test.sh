@@ -446,8 +446,13 @@ test_cpuset_num_threads() {
     echo "taskset not available, skipping cpuset num_threads test"
     return
   fi
-  env -u OMP_NUM_THREADS -u MKL_NUM_THREADS taskset -c 0 python -c \
-    'import torch; n = torch.get_num_threads(); print("num_threads =", n); assert n == 1, n'
+  # ROCm QA images ship a prebuilt wheel plus a source tree at /workspace/pytorch.
+  # 'python -c' from the repo root puts '' on sys.path first, so import torch
+  # picks up the unbuilt torch/ package and fails with:
+  #   ModuleNotFoundError: No module named 'torch.version'
+  # Other harness checks already use 'cd test' before inline python imports.
+  (cd test && env -u OMP_NUM_THREADS -u MKL_NUM_THREADS taskset -c 0 python -c \
+    'import torch; n = torch.get_num_threads(); print("num_threads =", n); assert n == 1, n')
   assert_git_not_dirty
 }
 
